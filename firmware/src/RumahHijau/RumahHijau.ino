@@ -240,7 +240,7 @@ void connectWiFi() {
         Serial.println(WiFi.gatewayIP());
 
     } else {
-        Serial.println("\n[wifi] both networks failed, offline mode");
+        Serial.println("\n[wifi] gagal tersambung, offline mode");
     }
 
     lastReconnect = millis();
