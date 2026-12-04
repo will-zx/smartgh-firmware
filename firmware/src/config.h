@@ -259,9 +259,9 @@ static const float SUN_P_MONTH[12] = {
 //   3) isi SOIL_DRY_CAL = bacaan kering, SOIL_WET_CAL = bacaan basah
 //      (kering selalu > basah karena ADC terbalik; kalau tidak, kabel tertukar)
 // Angka di bawah = hasil ukur per probe (bukan asumsi): kering 2509/3231/3255,
-// basah 913/1012/1050. Indeks 1 (GPIO33 = probe 2) membaca ~320-340 saat probe
-// tidak terpasang - di bawah wet-TOL, jadi ditolak; probe 1/3 membaca 0.
-// Ukur ulang hanya kalau probe benar-benar diganti.
+// basah 913/1012/1050. Tanpa probe terpasang pin mengambang: probe 1/3 terbaca
+// 0, probe 2 (GPIO33) melompat ratusan count (pernah ~320-340) - semuanya di
+// luar jendela, jadi ditolak. Ukur ulang hanya kalau probe benar-benar diganti.
 #define SOIL_DRY_CAL    {2509, 3231, 3255}
 #define SOIL_WET_CAL    {913, 1012, 1050}
 // Toleransi raw ADC di luar titik kalibrasi. Probe dicabut -> ADC mengambang
