@@ -52,6 +52,12 @@ dikirim eksplisit sebagai bitmask `soil_ok` + jumlah probe `soil_n` — tanpa du
 field itu, probe yang tercabut tidak bisa dibedakan dari record firmware lama
 karena nilai NaN dibuang dari JSON.
 
+Kalibrasi per probe ada di `SOIL_DRY_CAL`/`SOIL_WET_CAL` (`config.h`, hasil ukur:
+kering 2509/3231/3255, basah 913/1012/1050). Probe di luar jendela
+`wet−TOL … dry+TOL` atau dengan sebaran sampel di atas `SOIL_RAW_SPREAD_MAX`
+dianggap tidak terpasang, sehingga pin mengambang tidak muncul sebagai
+"1 probe terpasang".
+
 Semua pin analog wajib di **ADC1**. Selama WiFi aktif, ADC2 (GPIO 0, 2, 4,
 12-15, 25-27) tidak bisa dipakai, jadi soil menempati 34/33/39 dan pompa DIST
 memakai 32 (digital). GPIO 36 tetap bebas. GPIO 34, 35, dan 39 input-only,
@@ -110,12 +116,13 @@ Dua PSU terpisah; outputnya jangan diparalel dan jangan digabung jadi satu.
 - Modul microSD wajib 3,3 V (level sinyal SD 3,3 V), kartu format FAT32 maksimal
   32 GB. Tanpa modul, firmware tetap jalan dengan keterangan "lanjut tanpa
   backup".
-- LCD 20×4: backlight nyala tetapi teks kosong = pot kontras, bukan library.
+- LCD 16×2: backlight nyala tetapi teks kosong = pot kontras, bukan library.
 
 ### Tambahan
 
-LCD 20x4 (I2C `0x27`) dan MicroSD pada SPI (CS 5, SCK 18, MISO 19, MOSI 23)
-sebagai backup log lokal.
+LCD 16x2 (I2C `0x27`) dan MicroSD pada SPI (CS 5, SCK 18, MISO 19, MOSI 23)
+sebagai backup log lokal. Dua baris LCD tidak cukup untuk semua angka, jadi
+baris 0 (nilai sensor) dan baris 1 (status/error) sama-sama digeser (marquee).
 
 Seluruh output digital mengikuti flag `MOSFET_INVERTED` di `config.h`, sehingga
 modul XY-MOS aktif-LOW dapat dipakai tanpa mengubah kode.
@@ -209,7 +216,9 @@ pio device monitor -b 115200  # serial
 
 `firmware/src/secrets.h` tidak disertakan dalam repo. Salin dari
 `secrets.h.example`, lalu isi SSID WiFi **2,4 GHz**, API key Firebase, dan
-kredensial akun perangkat.
+kredensial akun perangkat. Jalur WiFi default adalah `WIFI_FALLBACK_SSID`
+(`jon`, WPA2-PSK); WPA2-Enterprise UNNES-ID dinonaktifkan lewat
+`WIFI_ENTERPRISE_ENABLED 0` di `config.h`.
 
 Simulasi keputusan fuzzy tanpa hardware:
 

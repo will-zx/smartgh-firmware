@@ -15,6 +15,11 @@
 #define WIFI_FALLBACK_PASSWORD ""
 #endif
 
+// WPA2-Enterprise UNNES-ID (PEAP/MSCHAPv2) DINONAKTIFKAN: device memakai
+// hotspot "jon" (WPA2-PSK). Kode enterprise tetap ada di connectWiFi(), cukup
+// set 1 di sini untuk kembali memakai WIFI_SSID/WIFI_USERNAME/WIFI_IDENTITY.
+#define WIFI_ENTERPRISE_ENABLED 0
+
 // Firebase Realtime Database (Spark gratis, tanpa kartu kredit).
 // DEVICE_ID & kredensial akun perangkat ada di secrets.h (satu per unit).
 #define FIREBASE_DB_URL       "https://smart-greenhouse-e214c-default-rtdb.asia-southeast1.firebasedatabase.app"
@@ -38,12 +43,14 @@
 #define SOIL_COUNT      3
 #define SOIL_PINS       {34, 33, 39}
 
-// I2C bus LCD 20x4 (backpack PCF8574 0x27; 0x3F = cadangan).
+// I2C bus LCD 16x2 (backpack PCF8574 0x27; 0x3F = cadangan).
+// Hanya dua baris, jadi SEMUA teks (nilai sensor & status) digeser bergantian
+// oleh lcdScrollTask; tidak ada baris statis.
 #define I2C_SDA         21
 #define I2C_SCL         22
 #define LCD_ADDR        0x27
 #define LCD_COLS        16
-#define LCD_ROWS        4
+#define LCD_ROWS        2
 
 // Aktuator via modul XY-MOS 400W (umumnya AKTIF-HIGH: HIGH = ON).
 // Kalau modul Anda aktif-LOW, set MOSFET_INVERTED 1 (di setActuators).
@@ -150,11 +157,11 @@ static_assert(PUMP_FILL != 34 && PUMP_FILL != 33 && PUMP_FILL != 39 &&
 // DHT22 perlu jeda minimal 2 s antarbacaan; periode controlTask dipertahankan.
 #define LCD_INTERVAL    1000
 
-// Baris status LCD (baris 4) di-scroll kalau lebih dari 20 kolom, karena
-// controlTask cuma refresh tiap 2 s (terlalu lambat untuk marquee) sehingga
-// geseran dikerjakan task kecil sendiri. 350 ms/karakter = ~7 s per putaran
-// 20 kolom; ukur dengan mata di jarak baca ~1 m: kalau terasa cepat naikkan,
-// kalau lambat turunkan.
+// Dua baris LCD (16 kolom) di-scroll karena teks nilai sensor & status lebih
+// panjang dari lebar layar. controlTask cuma refresh tiap 2 s (terlalu lambat
+// untuk marquee) sehingga geseran dikerjakan task kecil sendiri.
+// 350 ms/karakter = ~7 s per putaran 20 kolom; ukur dengan mata di jarak baca
+// ~1 m: kalau terasa cepat naikkan, kalau lambat turunkan.
 #define LCD_SCROLL_MS       350
 // Jeda di awal dan akhir teks supaya sempat terbaca sebelum mulai bergeser.
 #define LCD_SCROLL_HOLD_MS  1500
@@ -251,13 +258,25 @@ static const float SUN_P_MONTH[12] = {
 //   2) probe terendam penuh di air, baca lagi
 //   3) isi SOIL_DRY_CAL = bacaan kering, SOIL_WET_CAL = bacaan basah
 //      (kering selalu > basah karena ADC terbalik; kalau tidak, kabel tertukar)
-// ponytail: angka awal masih asumsi v1.2 (2644/1200); ukur ulang per probe.
+// Angka di bawah = hasil ukur per probe (bukan asumsi): kering 2509/3231/3255,
+// basah 913/1012/1050. Indeks 1 (GPIO33 = probe 2) membaca ~320-340 saat probe
+// tidak terpasang - di bawah wet-TOL, jadi ditolak; probe 1/3 membaca 0.
+// Ukur ulang hanya kalau probe benar-benar diganti.
 #define SOIL_DRY_CAL    {2509, 3231, 3255}
 #define SOIL_WET_CAL    {913, 1012, 1050}
 // Toleransi raw ADC di luar titik kalibrasi. Probe dicabut -> ADC mengambang
-// (0 atau 4095) -> di luar rentang ini -> ditandai tidak valid (bukan 100 %
-// basah / 0 % kering palsu). Angka ini hanya "jaring pengaman", bukan kalibrasi.
+// (0 atau 4095, atau nilai acak di tengah) -> di luar rentang ini -> ditandai
+// tidak valid (bukan 100 % basah / 0 % kering palsu).
+// 300 = nilai asli. Jendela 150 berisiko menolak probe sah saat media lebih
+// kering dari hari kalibrasi (dry+150 masih jauh di bawah ADC maks 4095).
+// Penjaga probe palsu yang sebenarnya = sebaran sampel di bawah, bukan lebar
+// jendela: pin mengambang di GPIO33 (~320-340) tetap di luar jendela ini.
 #define SOIL_RAW_TOL 300
+// Sebaran (max-min) SOIL_SAMPLES bacaan satu kanal. Pin mengambang bergetar
+// puluhan-ratusan count antarsampel, sedangkan probe terpasang di tanah/media
+// stabil. Ini penjaga utama "probe terpasang" palsu: kalibrasi saja tidak bisa
+// membedakan pin mengambang yang kebetulan mendarat di dalam rentang.
+#define SOIL_RAW_SPREAD_MAX 120
 // Sampel per kanal. Sampel pertama DIBUANG (bukan dirata-rata) karena ADC
 // ESP32 masih membawa sisa muatan kanal sebelumnya; kapasitif berimpedansi
 // tinggi sehingga satu bacaan pertama sering meleset jauh.

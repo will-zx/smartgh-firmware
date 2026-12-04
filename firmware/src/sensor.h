@@ -10,6 +10,7 @@ struct SensorData {
     float soilMoisture;            // rata-rata probe yang valid (%)
     float soilPct[SOIL_COUNT];     // per probe (%), NAN bila probe tidak masuk akal
     float soilRaw[SOIL_COUNT];     // ADC mentah per probe (untuk kalibrasi)
+    int   soilSpread[SOIL_COUNT];  // max-min sampel; besar = pin mengambang
     bool  valid;        // DHT22 terbaca & suhu/RH masuk rentang
     bool  soilValid;    // minimal satu probe tanah dalam rentang raw yang masuk akal
     // Status per probe. soilPct[]/soilRaw[] berisi NAN saat probe gagal, dan

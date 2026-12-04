@@ -38,10 +38,19 @@ void initSensor() {
 
 // Rata-rata SOIL_SAMPLES bacaan satu kanal; sampel pertama dibuang karena ADC
 // masih membawa sisa muatan kanal sebelumnya (lihat SOIL_SAMPLES di config.h).
-static float readSoilRaw(uint8_t ch) {
+// spreadOut = max-min antarsampel: pin mengambang bergetar, probe terpasang
+// stabil. Dipakai untuk menolak "probe terpasang" palsu.
+static float readSoilRaw(uint8_t ch, int* spreadOut) {
     analogRead(soilPins[ch]);
     float sum = 0.0f;
-    for (int s = 0; s < SOIL_SAMPLES; s++) sum += (float)analogRead(soilPins[ch]);
+    int lo = 4095, hi = 0;
+    for (int s = 0; s < SOIL_SAMPLES; s++) {
+        int v = analogRead(soilPins[ch]);
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+        sum += (float)v;
+    }
+    if (spreadOut) *spreadOut = hi - lo;
     return sum / (float)SOIL_SAMPLES;
 }
 
@@ -74,15 +83,19 @@ SensorData readSensors() {
     uint8_t n = 0;
     uint8_t okMask = 0;
     for (uint8_t ch = 0; ch < SOIL_COUNT; ch++) {
-        float raw = readSoilRaw(ch);
+        int spread = 0;
+        float raw = readSoilRaw(ch, &spread);
         float pct = NAN;
         data.soilRaw[ch] = raw;
-        if (soilPercent(ch, raw, &pct)) {
+        // Sebaran lebar = pin mengambang (probe tidak terpasang), walau
+        // kebetulan masuk jendela kalibrasi. Tolak sebelum soilPercent().
+        if (spread <= SOIL_RAW_SPREAD_MAX && soilPercent(ch, raw, &pct)) {
             sum += pct;
             okMask |= (uint8_t)(1u << ch);   // bit per kanal, urut SOIL_PINS
             n++;
         }
         data.soilPct[ch] = pct;
+        data.soilSpread[ch] = spread;
         if (ch + 1 < SOIL_COUNT) delay(SOIL_SETTLE_MS);
     }
     data.soilOk = okMask;

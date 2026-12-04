@@ -117,8 +117,12 @@ static const char* resetReasonName(esp_reset_reason_t r) {
 }
 
 // ==== WiFi ====
+// Urutan: WPA2-Enterprise UNNES-ID (dinonaktifkan, lihat
+// WIFI_ENTERPRISE_ENABLED di config.h) -> fallback PSK "jon".
 static unsigned long lastReconnect = 0;
+#if WIFI_ENTERPRISE_ENABLED
 static bool enterpriseConfigured = false;
+#endif
 
 void connectWiFi() {
     // Initialize WiFi in STA mode before configuring WPA2 Enterprise
@@ -129,7 +133,7 @@ void connectWiFi() {
     WiFi.setTxPower(WIFI_POWER_11dBm);
     WiFi.setSleep(false);
 
-
+#if WIFI_ENTERPRISE_ENABLED
     if (!enterpriseConfigured) {
         Serial.println("[wifi] configuring WPA2 Enterprise PEAP...");
 
@@ -184,6 +188,13 @@ void connectWiFi() {
     Serial.printf("[wifi] connecting to %s", WIFI_SSID);
 
     WiFi.begin(WIFI_SSID);
+#else
+    // WPA2-Enterprise UNNES-ID dinonaktifkan (keputusan pemilik proyek:
+    // device memakai hotspot "jon"). Kode enterprise di atas tetap ada,
+    // cukup set WIFI_ENTERPRISE_ENABLED 1 di config.h kalau diperlukan lagi.
+    Serial.printf("[wifi] connecting to %s (WPA2-PSK)", WIFI_FALLBACK_SSID);
+    WiFi.begin(WIFI_FALLBACK_SSID, WIFI_FALLBACK_PASSWORD);
+#endif
 
     unsigned long start = millis();
 
@@ -194,6 +205,7 @@ void connectWiFi() {
         Serial.print(".");
     }
 
+#if WIFI_ENTERPRISE_ENABLED
     if (WiFi.status() != WL_CONNECTED) {
         Serial.printf("\n[wifi] %s gagal; beralih ke %s", WIFI_SSID,
                       WIFI_FALLBACK_SSID);
@@ -213,6 +225,7 @@ void connectWiFi() {
             Serial.print(".");
         }
     }
+#endif
 
     if (WiFi.status() == WL_CONNECTED) {
         Serial.println("\n[wifi] connected!");
