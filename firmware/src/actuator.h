@@ -6,5 +6,7 @@
 
 void initActuators();
 void setActuators(bool mist, bool blower, float blowerLevel);
+void noteActuatorSwitch();
+void waitForActuatorSettle();
 
 #endif

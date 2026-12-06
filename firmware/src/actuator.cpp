@@ -7,7 +7,25 @@
 static const int BLOWER_CH = 0;
 #endif
 
+static uint32_t lastActuatorSwitchMs = 0;
+static bool actuatorSwitchSeen = false;
+
+void noteActuatorSwitch() {
+    lastActuatorSwitchMs = millis();
+    actuatorSwitchSeen = true;
+}
+
+void waitForActuatorSettle() {
+    if (!actuatorSwitchSeen) return;
+    uint32_t elapsed = millis() - lastActuatorSwitchMs;
+    if (elapsed < ACTUATOR_SETTLE_MS) delay(ACTUATOR_SETTLE_MS - elapsed);
+}
+
 void setActuators(bool mist, bool blower, float blowerLevel) {
+    static bool previousMist = false, previousBlower = false;
+    if (mist != previousMist || blower != previousBlower) noteActuatorSwitch();
+    previousMist = mist;
+    previousBlower = blower;
     digitalWrite(MOSFET_MIST, (mist ^ MOSFET_INVERTED) ? HIGH : LOW);
     // 2 kipas 12x12cm paralel; kecepatan proporsional blowerLevel (0..1) dari fuzzy.
     // Level di bawah duty minimum kipas dibulatkan naik: tanpa ini perintah

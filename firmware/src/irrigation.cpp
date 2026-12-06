@@ -1,6 +1,7 @@
 #include "irrigation.h"
 #include "config.h"
 #include "phase.h"
+#include "actuator.h"
 #include <Preferences.h>
 #include <time.h>
 
@@ -31,7 +32,9 @@ static uint32_t lastCycleEpoch = 0;
 static char lastPrintedHold[sizeof(holdReason)] = "";
 
 static void setPump(uint8_t pin, bool on) {
-    digitalWrite(pin, (on ^ MOSFET_INVERTED) ? HIGH : LOW);
+    int level = (on ^ MOSFET_INVERTED) ? HIGH : LOW;
+    if (digitalRead(pin) != level) noteActuatorSwitch();
+    digitalWrite(pin, level);
 }
 static void allPumpsOff() {
     setPump(PUMP_FILL, false); setPump(PUMP_DOSE_A, false);

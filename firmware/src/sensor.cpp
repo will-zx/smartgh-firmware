@@ -1,8 +1,13 @@
 #include "sensor.h"
+#include "actuator.h"
 #include <DHT.h>
 
 static DHT dht(DHT_PIN, DHT22);
 static bool dhtReadOk = false;
+static float lastDhtTemperature = NAN;
+static float lastDhtHumidity = NAN;
+static uint32_t lastDhtReadMs = 0;
+static bool hasLastDhtReading = false;
 
 // Mutex bus I2C LCD: Wire tidak thread-safe dan bus dipakai dua task
 // (control + scroll LCD), jadi semua transaksi LCD lewat sini.
@@ -70,11 +75,26 @@ static bool soilPercent(uint8_t ch, float raw, float* out) {
 
 SensorData readSensors() {
     SensorData data;
+    waitForActuatorSettle();
     data.temperature = dht.readTemperature();
     data.humidity = dht.readHumidity();
     dhtReadOk = isfinite(data.temperature) && isfinite(data.humidity) &&
-                data.temperature > -20.0f && data.temperature < 60.0f &&
+                data.temperature >= -20.0f && data.temperature <= 60.0f &&
                 data.humidity >= 0.0f && data.humidity <= 100.0f;
+    if (dhtReadOk) {
+        lastDhtTemperature = data.temperature;
+        lastDhtHumidity = data.humidity;
+        lastDhtReadMs = millis();
+        hasLastDhtReading = true;
+    }
+    if (!dhtReadOk && hasLastDhtReading &&
+        millis() - lastDhtReadMs <= DHT_STALE_GRACE_MS) {
+        data.temperature = lastDhtTemperature;
+        data.humidity = lastDhtHumidity;
+        dhtReadOk = true;
+        Serial.printf("[sensor] DHT22 glitch, memakai nilai terakhir (%.1f C, %.1f%% RH)\n",
+                      data.temperature, data.humidity);
+    }
 
     // Tiga probe dibaca bergantian. Keputusan irigasi memakai RATA-RATA probe
     // yang valid, sedangkan tiap probe tetap dilaporkan (soil2/soil3) supaya

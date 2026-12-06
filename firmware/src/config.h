@@ -34,6 +34,8 @@
 // Sensor suhu/kelembapan DHT22 pada GPIO digital yang mendukung output.
 // Pasang pull-up eksternal DATA ke 3,3 V bila modul belum memilikinya.
 #define DHT_PIN         4
+#define DHT_STALE_GRACE_MS  8000UL
+#define ACTUATOR_SETTLE_MS  300UL
 
 // Tiga probe soil (kapasitif) supaya satu zona terwakili beberapa titik tanam.
 // WAJIB di ADC1: selama WiFi aktif, ADC2 (GPIO 0,2,4,12-15,25-27) tidak bisa
